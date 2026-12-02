@@ -1,3 +1,6 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 "use client";
 
 import { useEffect, useState, type FC } from "react";
@@ -56,15 +59,19 @@ const GAP_MS = 420;
 /**
  * Cycling typewriter under the welcome brand.
  * Falls back to a static line when the user prefers reduced motion.
+ * Pass `paused` while the composer has draft text so typing stays smooth.
  */
 export const WelcomeTagline: FC<{
   className?: string;
   prompts?: readonly string[];
   fallback?: string;
+  /** Freeze the animation (e.g. user is typing in the composer below). */
+  paused?: boolean;
 }> = ({
   className,
   prompts = DEFAULT_PROMPTS,
   fallback = prompts[0] ?? "Ask anything",
+  paused = false,
 }) => {
   const [index, setIndex] = useState(0);
   const [text, setText] = useState("");
@@ -88,7 +95,7 @@ export const WelcomeTagline: FC<{
   }, [prompts]);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || paused) return;
 
     const full = prompts[index] ?? prompts[0] ?? "";
     let timer: number;
@@ -115,11 +122,25 @@ export const WelcomeTagline: FC<{
     }
 
     return () => window.clearTimeout(timer);
-  }, [text, phase, index, reducedMotion, prompts]);
+  }, [text, phase, index, reducedMotion, prompts, paused]);
 
   if (reducedMotion) {
     return (
       <p className={cn("mt-2 text-sm text-zinc-500", className)}>{fallback}</p>
+    );
+  }
+
+  if (paused) {
+    return (
+      <p
+        className={cn(
+          "mt-2 flex h-5 max-w-[min(100%,28rem)] items-center justify-center text-sm text-zinc-500",
+          className,
+        )}
+        aria-live="off"
+      >
+        <span className="truncate">{text || fallback}</span>
+      </p>
     );
   }
 

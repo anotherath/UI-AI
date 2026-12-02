@@ -1,3 +1,6 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 "use client";
 
 import {
@@ -49,14 +52,19 @@ import { cn } from "@/lib/utils";
 const ZWSP = "\u200B";
 
 /**
- * Lexical owns the live draft. Composer / standalone stores stay in sync so
- * Send/Enter never ship a stale first-character snapshot.
+ * Lexical owns the live draft. External stores only need emptiness + a flush
+ * before Send/Enter — syncing every keystroke made key-repeat stall then burst.
  */
 const flushByScope = new Map<string, () => string>();
 
 /** Flush Lexical → draft store; returns the serialized text. */
 export function flushInlineComposerDraft(scope = "main"): string {
   return flushByScope.get(scope)?.() ?? "";
+}
+
+/** True when draft crosses empty ↔ non-empty (Send / suggestions care about this). */
+function emptinessFlipped(prevEmpty: boolean, next: string) {
+  return prevEmpty !== (next.length === 0);
 }
 
 function readEditorText(editor: LexicalEditor): string {
@@ -387,10 +395,14 @@ function SyncToComposerPlugin({ scope }: { scope: string }) {
 
   const onChange = useCallback(
     (editorState: EditorState) => {
-      // Sync immediately so Welcome / Send never see a stale empty store while
-      // Lexical already shows the draft (paste looked like a message overlay).
+      // Only push when emptiness flips. Mid-typing stays in Lexical until
+      // flushInlineComposerDraft (Enter / Send pointerdown) so key-repeat paints
+      // like a normal input. Empty→text still syncs immediately (paste / Send).
       editorState.read(() => {
-        applyText(serializeEditor());
+        const next = serializeEditor();
+        if (emptinessFlipped(lastEmptyRef.current, next)) {
+          applyText(next);
+        }
       });
     },
     [applyText],
@@ -424,9 +436,11 @@ function SyncToStandalonePlugin({
   const [editor] = useLexicalComposerContext();
   const onTextChangeRef = useRef(onTextChange);
   onTextChangeRef.current = onTextChange;
+  const lastEmptyRef = useRef(true);
 
   const applyText = useCallback((next: string) => {
     onTextChangeRef.current(next);
+    lastEmptyRef.current = next.length === 0;
   }, []);
 
   const flushNow = useCallback(() => {
@@ -445,7 +459,10 @@ function SyncToStandalonePlugin({
   const onChange = useCallback(
     (editorState: EditorState) => {
       editorState.read(() => {
-        applyText(serializeEditor());
+        const next = serializeEditor();
+        if (emptinessFlipped(lastEmptyRef.current, next)) {
+          applyText(next);
+        }
       });
     },
     [applyText],

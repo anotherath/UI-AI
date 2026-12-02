@@ -1,3 +1,6 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 "use client";
 
 import {
@@ -625,6 +628,7 @@ const ModeWelcome: FC<{
   title: string;
   prompts?: readonly string[];
 }> = ({ title, prompts }) => {
+  const composerEmpty = useAuiState((s) => s.composer.isEmpty);
   return (
     <div className="aui-thread-welcome-root mb-2 flex w-full flex-col items-center">
       <div className="mb-8 flex flex-col items-center px-2 text-center">
@@ -632,9 +636,13 @@ const ModeWelcome: FC<{
           {title}
         </p>
         {prompts ? (
-          <WelcomeTagline prompts={prompts} fallback={prompts[0]} />
+          <WelcomeTagline
+            prompts={prompts}
+            fallback={prompts[0]}
+            paused={!composerEmpty}
+          />
         ) : (
-          <WelcomeTagline />
+          <WelcomeTagline paused={!composerEmpty} />
         )}
       </div>
     </div>
@@ -770,6 +778,7 @@ const ComposerAction: FC = () => {
           <span
             className="contents"
             onPointerDownCapture={() => flushInlineComposerDraft()}
+            onClickCapture={() => flushInlineComposerDraft()}
           >
             <ComposerPrimitive.Send render={<TooltipIconButton tooltip="Send message" side="bottom" type="button" variant="default" size="icon" className="aui-composer-send size-7 rounded-full" aria-label="Send message" />}><ArrowUpIcon className="aui-composer-send-icon size-4" /></ComposerPrimitive.Send>
           </span>
