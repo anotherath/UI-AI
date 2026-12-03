@@ -35,6 +35,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useAuiState } from "@assistant-ui/react";
+import { ChatLocationSummary } from "@/components/assistant-ui/elements/chat-location-dialog.aui";
 import { ComposerModelPicker } from "@/components/assistant-ui/elements/composer-mode-model.aui";
 import {
   flushInlineComposerDraft,
@@ -59,6 +60,7 @@ import {
   type ContextRailPanelId,
 } from "@/lib/context-rail-store";
 import { useAgentRunStatusStore } from "@/lib/agent-run-status-store";
+import { useChatSessionsStore } from "@/lib/chat-sessions-store";
 import {
   abortSubsessionStream,
   hydrateOrResumeSubsession,
@@ -235,6 +237,7 @@ export const ThreadTopActions: FC = () => {
   const setPanel = useContextRailStore((s) => s.setPanel);
   const setActive = useSubsessionsStore((s) => s.setActive);
   const sessionStarted = useSessionStarted();
+  const sessionId = useChatSessionsStore((s) => s.activeSessionId);
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
   const visible = panel === null && sessionStarted;
   const [mounted, setMounted] = useState(visible);
@@ -275,6 +278,7 @@ export const ThreadTopActions: FC = () => {
           visible ? "pointer-events-auto" : "pointer-events-none",
         )}
       >
+        {visible ? <ChatLocationSummary sessionId={sessionId} /> : null}
         <FilesTriggerButton />
         <NotesTriggerButton />
         <SubsessionsTriggerButton />
@@ -1068,6 +1072,7 @@ function SubsessionChatBody() {
         className="pointer-events-none absolute top-0 right-0 z-20 flex h-10 items-center justify-end gap-0.5 px-3 pt-1"
       >
         <div className="pointer-events-auto flex items-center gap-0.5">
+          <ChatLocationSummary sessionId={activeId} />
           <TooltipIconButton
             tooltip="Subsessions"
             side="bottom"

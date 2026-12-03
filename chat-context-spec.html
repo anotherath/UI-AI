@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Đặc tả ngữ cảnh thời gian và vị trí trong chat</title>
+  <style>
+    :root {
+      color: #202925;
+      background: #f5f5ef;
+      font: 100%/1.65 system-ui, sans-serif;
+      --muted: #485850;
+      --line: #d3dbd2;
+      --accent: #20573f;
+      --panel: #e8f0e8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 64rem; margin: auto; padding: 3.5rem 1.5rem; }
+    header { padding-bottom: 1.75rem; border-bottom: 1px solid var(--line); }
+    h1, h2 { line-height: 1.2; letter-spacing: -.025em; }
+    h1 { max-width: 22ch; font-size: clamp(2.2rem, 6vw, 4rem); margin: .35rem 0 1rem; }
+    h2 { font-size: clamp(1.45rem, 4vw, 2rem); margin: 0 0 1rem; }
+    h3 { font-size: 1.1rem; margin-bottom: .35rem; }
+    p { margin: .5rem 0 1rem; }
+    ul, ol { padding-left: 1.45rem; }
+    li { padding-left: .2rem; margin-bottom: .6rem; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible, .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .project { color: var(--accent); font-size: .92rem; font-weight: 700; }
+    .lead { max-width: 69ch; font-size: 1.13rem; color: var(--muted); }
+    nav ul { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; list-style: none; padding: 0; margin-bottom: 0; }
+    nav li { margin: 0; padding: 0; }
+    section { margin-top: 2.4rem; scroll-margin-top: 1rem; }
+    .note { background: var(--panel); border-left: .22rem solid var(--accent); margin: 1rem 0; padding: .85rem 1rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: .65rem; }
+    table { width: 100%; min-width: 35rem; border-collapse: collapse; background: #fff; line-height: 1.55; }
+    th, td { padding: .8rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    thead th { background: var(--panel); }
+    tbody tr:last-child > * { border-bottom: 0; }
+    code { font-size: .9em; overflow-wrap: anywhere; }
+    footer { border-top: 1px solid var(--line); color: var(--muted); margin-top: 2.5rem; padding-top: 1rem; }
+    @media (max-width: 36rem) { main { padding: 2rem 1rem; } }
+    @media print {
+      :root { background: white; font-size: 10pt; }
+      main { max-width: none; padding: 0; }
+      header, table tr, .note { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+      nav { display: none; }
+      table { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="project">Another Intelligence · UI-AI và Agent-AI</p>
+    <h1>Thời gian và vị trí trong chat</h1>
+    <p class="lead">Đặc tả v1. Backend ghi timestamp UTC và tính giờ địa phương trước khi agent chọn công cụ. UI gửi múi giờ và vị trí khi tạo phiên chat, rồi đồng bộ khi có thay đổi. Mỗi lượt trả lời dùng ngữ cảnh của trình duyệt gửi tin nhắn.</p>
+    <nav aria-label="Mục lục">
+      <ul>
+        <li><a href="#responsibilities">UI và backend</a></li>
+        <li><a href="#session">Vòng đời phiên chat</a></li>
+        <li><a href="#model">Quy tắc trả lời</a></li>
+        <li><a href="#integration">Tích hợp</a></li>
+        <li><a href="#acceptance">Kiểm thử</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section id="responsibilities">
+    <h2>UI và backend phụ trách gì</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng trách nhiệm của UI và backend">
+      <table>
+        <thead><tr><th scope="col">Dữ liệu</th><th scope="col">UI-AI</th><th scope="col">Agent-AI</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row">Timestamp</th>
+            <td>Hiển thị giờ từ timestamp backend trả về.</td>
+            <td>Dùng <code>created_at</code> UTC hiện có làm thời điểm tin nhắn được ghi nhận. Tính giờ địa phương trước khi gọi model.</td>
+          </tr>
+          <tr>
+            <th scope="row">Múi giờ</th>
+            <td>Đọc <code>Intl.DateTimeFormat().resolvedOptions().timeZone</code>, ví dụ <code>Asia/Ho_Chi_Minh</code>. Kiểm tra lại khi quay lại tab và trước khi gửi.</td>
+            <td>Xác thực mã IANA và dùng quy tắc của múi giờ tại thời điểm cần quy đổi, kể cả giờ mùa hè. Khi thiếu dữ liệu, giữ trạng thái chưa biết.</td>
+          </tr>
+          <tr>
+            <th scope="row">Vị trí</th>
+            <td>Khi vào app sau đăng nhập, yêu cầu quyền qua hộp thoại trình duyệt nếu tài khoản bật vị trí và trình duyệt chưa ghi nhận lựa chọn. Khi có quyền, lấy tọa độ kèm độ chính xác và hiển thị khu vực đang dùng.</td>
+            <td>Ưu tiên vị trí trình duyệt, rồi ước lượng qua IP. Chuẩn hóa về thành phố hoặc vùng và lưu nguồn cùng thời điểm xác định.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Múi giờ và vị trí cập nhật độc lập. Một chuyến đi có thể làm thay đổi thành phố trong khi múi giờ giữ nguyên. Ngày giờ địa phương mặc định theo cài đặt trình duyệt.</p>
+  </section>
+
+  <section id="session">
+    <h2>Vòng đời phiên chat</h2>
+    <ol>
+      <li><strong>Tạo phiên.</strong> UI gửi múi giờ và vị trí sẵn có. Nếu trình duyệt đang chờ quyền hoặc tọa độ chưa có, backend dùng IP khi có thể. Lượt đầu vẫn chạy khi cả hai nguồn đều chưa có kết quả.</li>
+      <li><strong>Phát hiện thay đổi.</strong> UI kiểm tra lại múi giờ và làm mới tọa độ sau 5 phút khi quay lại tab hoặc trước khi gửi, với thời gian chờ tối đa 1 giây khi gửi. Kết quả đến sau dùng cho lượt kế tiếp. Đính kèm thay đổi vào request chat để backend áp dụng trước khi gọi model. Vị trí trình duyệt được đồng bộ lại sau 10 phút để gia hạn bản ghi 15 phút ở backend.</li>
+      <li><strong>Fallback qua IP.</strong> Backend tra lại khi IP nguồn thay đổi hoặc kết quả hết hạn. Đánh dấu vị trí là ước lượng. Chỉ tin header chuyển tiếp từ proxy đã cấu hình. IP nội bộ, IP loopback và kết quả tra cứu thất bại để ở trạng thái chưa biết.</li>
+      <li><strong>Đổi thiết bị.</strong> Lưu ngữ cảnh hiện tại theo tài khoản, phiên chat và mã trình duyệt. Mỗi lượt lấy ngữ cảnh của trình duyệt gửi lượt đó. Hai thiết bị cùng chat trong một phiên có thể có hai vị trí khác nhau.</li>
+      <li><strong>Đổi quyền hoặc tùy chọn.</strong> Khi người dùng thu hồi quyền, xóa vị trí do trình duyệt cung cấp khỏi ngữ cảnh hiện tại. Nếu vẫn bật cá nhân hóa vị trí, backend có thể dùng IP. Vị trí chọn tay từ phiên bản cũ không còn được dùng làm ngữ cảnh tự động.</li>
+    </ol>
+    <p class="note">Ví dụ, người dùng mở chat ở Hà Nội rồi tiếp tục ở Đà Nẵng. Sau khi xác định vị trí mới, câu “Tối nay ở đây có mưa không?” dùng Đà Nẵng. Các lượt đã gửi ở Hà Nội giữ ngữ cảnh ban đầu.</p>
+  </section>
+
+  <section id="model">
+    <h2>Quy tắc trả lời của AI</h2>
+    <ul>
+      <li><strong>“Hôm nay”, “mai”, “tối nay”.</strong> Dùng ngày giờ địa phương tại thời điểm tin nhắn được ghi nhận, kể cả khi câu trả lời chạy qua nửa đêm.</li>
+      <li><strong>“Bây giờ là mấy giờ?”.</strong> Backend quy đổi mốc UTC theo múi giờ của lượt rồi đưa ngày giờ địa phương vào ngữ cảnh trước khi agent chọn công cụ. Nếu đã biết múi giờ, AI trả lời trực tiếp với 0 lượt gọi tool. Nếu chưa biết và câu hỏi cần giờ địa phương, AI hỏi lại.</li>
+      <li><strong>Sửa và tạo lại.</strong> Bản sửa hoặc câu hỏi mới từ một đoạn được chọn dùng thời điểm và ngữ cảnh của yêu cầu mới. Khi tạo lại, backend đọc bản lưu ngữ cảnh của lượt gốc, gồm timestamp UTC của tin nhắn, mốc <code>now_at</code> UTC, múi giờ và địa điểm đã dùng. Nếu thiếu bản lưu ở phiên cũ, dùng timestamp gốc khi có và giữ phần ngữ cảnh còn thiếu ở trạng thái chưa biết.</li>
+      <li><strong>Công cụ thời gian.</strong> Backend truyền cùng mốc thời gian và múi giờ cho model và công cụ. <code>time_now</code> dùng <code>now_at</code> của lượt. <code>time_shift</code> dùng mốc đã lưu khi đầu vào tương đối. “Ngày mai” tính từ ngày địa phương của tin nhắn, còn một phép tính từ “bây giờ” dùng <code>now_at</code>. Múi giờ người dùng chỉ định trong câu hỏi được ưu tiên. Với câu hỏi cần giờ địa phương mà chưa biết múi giờ, AI hỏi lại.</li>
+      <li><strong>Địa điểm trong câu hỏi.</strong> Nếu người dùng hỏi “Tối nay ở Huế có mưa không?”, dùng Huế cho lượt đó. Khi họ nói “ở đây”, dùng vị trí của lượt chat. Nếu chỉ có ước lượng IP, nêu địa điểm đang dùng hoặc xác nhận khi kết quả phụ thuộc vào nó.</li>
+      <li><strong>Dữ liệu trực tiếp.</strong> Với “Tối nay ở đây có mưa không?”, dùng địa điểm và ngày địa phương để gọi công cụ tra cứu một lần. Nếu thành phố từ IP chỉ là ước lượng, nêu địa điểm đang dùng hoặc hỏi xác nhận khi cần độ chính xác cao. Khi thiếu thông tin cần thiết, AI hỏi lại.</li>
+    </ul>
+  </section>
+
+  <section id="integration">
+    <h2>Tích hợp trong hai repo</h2>
+    <h3>Hợp đồng UI–backend</h3>
+    <ul>
+      <li><strong>Định danh.</strong> UI tạo một <code>browser_context_id</code> ngẫu nhiên, ổn định qua lần tải lại và dùng chung giữa các tab cùng hồ sơ trình duyệt. Backend kiểm tra quyền theo tài khoản và phiên chat. Mã trình duyệt chỉ dùng để chọn ngữ cảnh.</li>
+      <li><strong>Request.</strong> Các luồng tạo phiên, gửi tin nhắn, sửa và hỏi từ đoạn trích dùng cùng cấu trúc gồm <code>browser_context_id</code> và <code>context_update</code> tùy chọn. Bên trong <code>context_update</code>, bỏ một trường để giữ giá trị đang lưu. Gửi <code>null</code> để xóa giá trị của trường đó. Ví dụ, <code>location: null</code> xóa vị trí đã gửi nhưng vẫn cho phép fallback IP nếu tùy chọn vị trí đang bật. Gửi <code>location_enabled: false</code> để tắt hẳn. Nếu phiên mới chưa có giá trị, trường bị bỏ qua giữ trạng thái chưa biết hoặc dùng mặc định theo tùy chọn.</li>
+      <li><strong>Xác nhận.</strong> Mỗi cập nhật có một <code>update_id</code>. Backend trả <code>context_ack.update_id</code> sau khi lưu, trong JSON tạo phiên hoặc SSE <code>run_started</code>. Chat chính và nhánh chat chỉ đánh dấu đồng bộ khi nhận đúng mã. Nếu mất xác nhận, UI gửi lại cùng mã để backend nhận diện cập nhật đã áp dụng. <code>run_started.chat_context</code> chứa ngữ cảnh thực sự dùng cho lượt, kể cả khi request không có cập nhật.</li>
+      <li><strong>Tạo lại.</strong> Request chỉ định tin nhắn gốc và gửi mã trình duyệt để backend kiểm tra tùy chọn hiện tại. Nếu có thay đổi tùy chọn vị trí đang chờ, backend áp dụng trước khi dựng ngữ cảnh của lượt tạo lại. Địa điểm và múi giờ mới chỉ dùng cho lượt mới hoặc bản sửa.</li>
+    </ul>
+    <h3>Tắt cá nhân hóa theo vị trí</h3>
+    <p>Tùy chọn áp dụng cho tài khoản qua <code>GET/PATCH /api/v1/chat/context-preferences</code>. UI dừng yêu cầu tọa độ và bỏ tọa độ đang chờ gửi ngay khi người dùng tắt. Nếu gửi tin hoặc tạo lại trước khi PATCH được xác nhận, request chat mang <code>location_enabled: false</code>. Backend dừng tra GeoIP và bỏ vị trí đã lưu khỏi ngữ cảnh model và công cụ. Khi tạo lại, tùy chọn hiện hành ưu tiên hơn bản lưu gốc. Múi giờ vẫn dùng được. Nếu người dùng tự nêu địa điểm trong câu hỏi, AI có thể dùng địa điểm đó cho câu hỏi.</p>
+    <h3>Lưu và cấp ngữ cảnh cho model</h3>
+    <p>Backend áp dụng cập nhật và chốt ngữ cảnh lượt trước khi bắt đầu stream. Lưu timestamp UTC, <code>now_at</code>, múi giờ, khu vực và nguồn vị trí cần thiết để tạo lại câu trả lời. Model nhận metadata này riêng với nội dung người dùng nhập. IP thô và tọa độ chính xác nằm ngoài prompt và lịch sử chat.</p>
+    <p><strong>Tương thích dữ liệu cũ.</strong> Phiên cũ nhận ngữ cảnh từ lượt mới tiếp theo. Tin nhắn cũ thiếu dữ liệu giữ trạng thái chưa biết. Kết nối lại stream tiếp tục dùng ngữ cảnh đã cố định cho lượt đang chạy.</p>
+    <p><strong>Dữ liệu cục bộ.</strong> Agent-AI dùng GeoNames <code>cities1000</code> để tìm địa danh gần nhất trong 30 km khi sai số tọa độ không quá 10 km. Tra IP bằng DB-IP City Lite MMDB. Dữ liệu được gắn vào container ở chế độ chỉ đọc. Nếu cả hai nguồn đều không có kết quả, vị trí để ở trạng thái chưa biết.</p>
+  </section>
+
+  <section id="acceptance">
+    <h2>Tình huống kiểm thử</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng tình huống kiểm thử">
+      <table>
+        <thead><tr><th scope="col">Tình huống</th><th scope="col">Kết quả mong đợi</th></tr></thead>
+        <tbody>
+          <tr><td>Hỏi giờ địa phương khi đã biết múi giờ</td><td>AI trả lời theo <code>now_at</code> đã quy đổi, với 0 lượt gọi tool.</td></tr>
+          <tr><td>Hỏi thời tiết tối nay khi đã biết khu vực và ngày địa phương</td><td>Agent gọi công cụ tra cứu một lần với địa điểm và ngày phù hợp.</td></tr>
+          <tr><td>Tạo phiên khi vị trí trình duyệt đang chờ</td><td>Lượt đầu vẫn chạy, dùng IP ước lượng nếu có hoặc để vị trí chưa biết.</td></tr>
+          <tr><td>Di chuyển từ Hà Nội đến Đà Nẵng trong cùng phiên</td><td>Lượt mới dùng Đà Nẵng sau khi phát hiện thay đổi. Lượt cũ giữ Hà Nội.</td></tr>
+          <tr><td>Vào app sau đăng nhập khi trình duyệt chưa ghi nhận quyền vị trí</td><td>Hộp thoại quyền của trình duyệt xuất hiện một lần khi vào app. Nếu bị từ chối, dùng IP khi có và không hỏi lại khi gửi tin.</td></tr>
+          <tr><td>Laptop và điện thoại dùng cùng phiên chat</td><td>Mỗi lượt dùng ngữ cảnh của trình duyệt gửi tin nhắn.</td></tr>
+          <tr><td>Tạo lại sau nửa đêm hoặc sau khi di chuyển</td><td>Lượt tạo lại giữ mốc “hôm nay” và địa điểm của câu hỏi gốc.</td></tr>
+          <tr><td>Thu hồi quyền trình duyệt</td><td>Xóa vị trí từ trình duyệt. IP vẫn là nguồn dự phòng nếu cá nhân hóa vị trí đang bật.</td></tr>
+          <tr><td>Tắt vị trí rồi tạo lại một câu có vị trí đã lưu</td><td>UI ngừng lấy tọa độ. Backend không tra IP và bỏ vị trí đã lưu khỏi ngữ cảnh model và công cụ. Mốc giờ gốc và múi giờ vẫn giữ nguyên.</td></tr>
+          <tr><td>Gửi bản cập nhật bỏ trường hoặc đặt trường bằng <code>null</code></td><td>Backend lần lượt giữ hoặc xóa giá trị tương ứng. Nếu UI mất xác nhận, gửi lại cùng mã và chỉ đánh dấu đồng bộ sau khi nhận xác nhận.</td></tr>
+          <tr><td>Tạo lại sau khi đã đổi múi giờ và lượt gốc gọi công cụ thời gian</td><td><code>time_now</code> và <code>time_shift</code> dùng đúng mốc gốc phù hợp với câu hỏi và múi giờ của lượt gốc.</td></tr>
+          <tr><td>Thiếu múi giờ, gặp IP nội bộ hoặc mở lại phiên cũ</td><td>Chat vẫn hoạt động. AI hỏi lại khi dữ liệu thiếu ảnh hưởng tới câu trả lời.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <p>Tài liệu kỹ thuật.
+      <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/resolvedOptions">Múi giờ qua Intl</a> ·
+      <a href="https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/watchPosition">Geolocation API</a> ·
+      <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For">IP qua proxy</a> ·
+      <a href="https://db-ip.com/db/lite.php">DB-IP City Lite</a> ·
+      <a href="https://www.geonames.org/export/">GeoNames</a>
+    </p>
+  </footer>
+</main>
+</body>
+</html>

@@ -12,33 +12,6 @@ const DEFAULT_PROMPTS = [
   "Turn notes into next steps",
 ] as const;
 
-export const IMAGINE_PROMPTS = [
-  "Paint with words. Soft light, quiet mood, fine grain.",
-  "A rainy alley at dusk, neon reflections on wet stone.",
-  "Portrait in window light, film still, gentle grain.",
-  "Fog over a quiet lake, muted blues and silver.",
-  "Sun through curtains, dust motes, warm stillness.",
-  "City rooftop at blue hour, soft haze, distant glow.",
-] as const;
-
-export const SLIDES_PROMPTS = [
-  "Describe a deck and generate slides.",
-  "Pitch deck for a climate-tech startup.",
-  "Ten slides on Q3 product strategy.",
-  "Workshop outline with clear next steps.",
-  "Investor update: traction, runway, ask.",
-  "Keynote: why this idea matters now.",
-] as const;
-
-export const BUILD_PROMPTS = [
-  "Describe a website and generate the layout.",
-  "Hero, one CTA, and a product story in three beats.",
-  "Marketing site for a climate-tech launch.",
-  "Portfolio site with case-study highlights.",
-  "SaaS homepage: problem, product, pricing teaser.",
-  "Event site with date, speakers, and RSVP.",
-] as const;
-
 export const RESEARCH_PROMPTS = [
   "Ask a research question and dig into sources.",
   "Compare claims across recent papers.",

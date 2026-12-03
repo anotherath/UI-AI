@@ -74,9 +74,6 @@ type ProjectsState = {
   isBrowsing: boolean;
   isCreating: boolean;
   isLibrary: boolean;
-  isImageGen: boolean;
-  isSlides: boolean;
-  isBuild: boolean;
   isResearch: boolean;
   addProject: (input?: string | CreateProjectInput) => Project;
   updateProject: (id: string, patch: ProjectPatch) => void;
@@ -102,12 +99,6 @@ type ProjectsState = {
   closeBrowseProjects: () => void;
   openLibrary: (projectId?: string | null) => void;
   closeLibrary: () => void;
-  openImageGen: () => void;
-  closeImageGen: () => void;
-  openSlides: () => void;
-  closeSlides: () => void;
-  openBuild: () => void;
-  closeBuild: () => void;
   openResearch: () => void;
   closeResearch: () => void;
 };
@@ -142,9 +133,6 @@ export const useProjectsStore = create<ProjectsState>()(
       isBrowsing: false,
       isCreating: false,
       isLibrary: false,
-      isImageGen: false,
-      isSlides: false,
-      isBuild: false,
       isResearch: false,
       addProject: (input) => {
         const payload: CreateProjectInput =
@@ -172,9 +160,6 @@ export const useProjectsStore = create<ProjectsState>()(
           isBrowsing: true,
           isCreating: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           editingId: null,
@@ -224,9 +209,6 @@ export const useProjectsStore = create<ProjectsState>()(
           isBrowsing: true,
           isCreating: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           editingId: null,
@@ -308,9 +290,6 @@ export const useProjectsStore = create<ProjectsState>()(
           isBrowsing: false,
           isCreating: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           editingId: null,
@@ -323,9 +302,6 @@ export const useProjectsStore = create<ProjectsState>()(
           isBrowsing: false,
           isCreating: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           editingId: null,
@@ -346,9 +322,6 @@ export const useProjectsStore = create<ProjectsState>()(
           isBrowsing: false,
           isCreating: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           editingId: null,
@@ -388,9 +361,6 @@ export const useProjectsStore = create<ProjectsState>()(
           editingId: null,
           isBrowsing: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           // Only Add project should be lit — dim New chat + CHATS rows.
@@ -403,9 +373,6 @@ export const useProjectsStore = create<ProjectsState>()(
           editingId: id,
           isBrowsing: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           newChatSpotlight: false,
@@ -417,9 +384,6 @@ export const useProjectsStore = create<ProjectsState>()(
           editingId: null,
           isBrowsing: true,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
         }),
@@ -428,9 +392,6 @@ export const useProjectsStore = create<ProjectsState>()(
           isBrowsing: true,
           isCreating: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           editingId: null,
@@ -445,9 +406,6 @@ export const useProjectsStore = create<ProjectsState>()(
           libraryProjectId: projectId ?? null,
           isBrowsing: false,
           isCreating: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           editingId: null,
           newChatSpotlight: false,
@@ -457,62 +415,11 @@ export const useProjectsStore = create<ProjectsState>()(
         set({
           isLibrary: false,
           libraryProjectId: null,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
         }),
-      openImageGen: () =>
-        set({
-          isImageGen: true,
-          isSlides: false,
-          isBuild: false,
-          isResearch: false,
-          isLibrary: false,
-          libraryProjectId: null,
-          isBrowsing: false,
-          isCreating: false,
-          editingId: null,
-          newChatSpotlight: false,
-          sidebarHighlight: "new-chat",
-        }),
-      closeImageGen: () => set({ isImageGen: false }),
-      openSlides: () =>
-        set({
-          isSlides: true,
-          isBuild: false,
-          isResearch: false,
-          isImageGen: false,
-          isLibrary: false,
-          libraryProjectId: null,
-          isBrowsing: false,
-          isCreating: false,
-          editingId: null,
-          newChatSpotlight: false,
-          sidebarHighlight: "new-chat",
-        }),
-      closeSlides: () => set({ isSlides: false }),
-      openBuild: () =>
-        set({
-          isBuild: true,
-          isSlides: false,
-          isImageGen: false,
-          isResearch: false,
-          isLibrary: false,
-          libraryProjectId: null,
-          isBrowsing: false,
-          isCreating: false,
-          editingId: null,
-          newChatSpotlight: false,
-          sidebarHighlight: "new-chat",
-        }),
-      closeBuild: () => set({ isBuild: false }),
       openResearch: () =>
         set({
           isResearch: true,
-          isBuild: false,
-          isSlides: false,
-          isImageGen: false,
           isLibrary: false,
           libraryProjectId: null,
           isBrowsing: false,
@@ -555,9 +462,6 @@ export const useProjectsStore = create<ProjectsState>()(
           isCreating: false,
           isBrowsing: false,
           isLibrary: false,
-          isImageGen: false,
-          isSlides: false,
-          isBuild: false,
           isResearch: false,
           libraryProjectId: null,
           editingId: null,

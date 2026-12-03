@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "@/lib/auth";
+import type { ChatContextRequest } from "@/lib/chat-context";
 
 export type ChatSession = {
   id: string;
@@ -19,6 +20,7 @@ export type ChatSession = {
   forked_from_message_id: string | null;
   created_at: string;
   updated_at: string;
+  context_ack?: unknown;
 };
 
 /** Paginated main-session list (GET /chat/sessions). */
@@ -123,18 +125,42 @@ function normalizeSession(session: ChatSession): ChatSession {
 export async function createChatSession(input?: {
   title?: string;
   projectId?: string | null;
+  context?: ChatContextRequest;
+  abortSignal?: AbortSignal;
 }): Promise<ChatSession> {
   const response = await apiFetch("/api/v1/chat/sessions", {
     method: "POST",
+    signal: input?.abortSignal,
     body: JSON.stringify({
       title: input?.title ?? null,
       project_id: input?.projectId ?? null,
+      ...input?.context,
     }),
   });
   if (!response.ok) {
     throw new Error(`Failed to create chat session (${response.status})`);
   }
   return normalizeSession((await response.json()) as ChatSession);
+}
+
+export async function requestChatContextPreferences(
+  locationEnabled?: boolean,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const response = await apiFetch("/api/v1/chat/context-preferences", {
+    method: locationEnabled === undefined ? "GET" : "PATCH",
+    signal,
+    cache: "no-store",
+    ...(locationEnabled === undefined
+      ? {}
+      : { body: JSON.stringify({ location_enabled: locationEnabled }) }),
+  });
+  if (!response.ok) throw new Error("Could not sync chat location settings.");
+  const { location_enabled: enabled } = await response.json();
+  if (typeof enabled !== "boolean") {
+    throw new Error("Invalid chat location settings response.");
+  }
+  return enabled;
 }
 
 export async function listChatSessions(options?: {
@@ -410,6 +436,7 @@ export async function postChatMessageStream(
   options?: {
     model?: string | null;
     abortSignal?: AbortSignal;
+    context?: ChatContextRequest;
   },
 ): Promise<ReadableStream<Uint8Array>> {
   const response = await apiFetch(
@@ -420,6 +447,7 @@ export async function postChatMessageStream(
       body: JSON.stringify({
         content,
         ...catalogModelBody(options?.model),
+        ...options?.context,
       }),
       signal: options?.abortSignal,
       cache: "no-store",
@@ -472,6 +500,7 @@ export async function editChatMessageStream(
   options?: {
     model?: string | null;
     abortSignal?: AbortSignal;
+    context?: ChatContextRequest;
   },
 ): Promise<ReadableStream<Uint8Array>> {
   const response = await apiFetch(
@@ -482,6 +511,7 @@ export async function editChatMessageStream(
       body: JSON.stringify({
         content,
         ...catalogModelBody(options?.model),
+        ...options?.context,
       }),
       signal: options?.abortSignal,
       cache: "no-store",
@@ -509,6 +539,7 @@ export async function regenerateChatMessageStream(
     userMessageId?: string | null;
     model?: string | null;
     abortSignal?: AbortSignal;
+    context?: ChatContextRequest;
   },
 ): Promise<ReadableStream<Uint8Array>> {
   const response = await apiFetch(
@@ -521,6 +552,7 @@ export async function regenerateChatMessageStream(
           ? { user_message_id: options.userMessageId }
           : {}),
         ...catalogModelBody(options?.model),
+        ...options?.context,
       }),
       signal: options?.abortSignal,
       cache: "no-store",

@@ -9,7 +9,7 @@ import {
 } from "@/components/assistant-ui/elements/welcome-tagline.aui";
 import { cn } from "@/lib/utils";
 
-/** Standalone Research surface — same hero+composer shell as Slides / Build. */
+/** Standalone Research surface with a hero and composer. */
 export const ResearchPage: FC = () => {
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);

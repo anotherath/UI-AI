@@ -5,6 +5,7 @@ import {
   postChatMessageStream,
   readAgentSse,
 } from "@/lib/chat-api";
+import { captureChatContextScope, prepareChatContext } from "@/lib/chat-context";
 import { useComposerPrefsStore } from "@/lib/composer-prefs-store";
 import {
   clearPendingChatRun,
@@ -65,11 +66,13 @@ async function consumeAssistantStream(
   let content = options.initialContent ?? "";
   let assistantMessageId: string | undefined;
   const sessionId = options.sessionId;
+  const receiveContext = captureChatContextScope();
 
   for await (const evt of readAgentSse(body)) {
     if (options.abortSignal?.aborted) break;
     switch (evt.event) {
       case "run_started": {
+        if (sessionId) receiveContext(sessionId, evt.data);
         const runId =
           typeof evt.data.run_id === "string" ? evt.data.run_id : "";
         const userMessageId =
@@ -133,16 +136,20 @@ export async function streamSubsessionReply(options: {
 }): Promise<{ assistantMessageId?: string; content: string }> {
   const model = useComposerPrefsStore.getState().subsessionModel;
   try {
+    const context = await prepareChatContext(options.sessionId, {
+      signal: options.abortSignal,
+    });
     const body = options.editMessageId
       ? await editChatMessageStream(
           options.sessionId,
           options.editMessageId,
           options.content,
-          { model, abortSignal: options.abortSignal },
+          { model, abortSignal: options.abortSignal, context },
         )
       : await postChatMessageStream(options.sessionId, options.content, {
           model,
           abortSignal: options.abortSignal,
+          context,
         });
 
     return await consumeAssistantStream(body, {

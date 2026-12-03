@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FC } from "react";
 import { LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ChatLocationDialog } from "@/components/assistant-ui/elements/chat-location-dialog.aui";
 import { cn } from "@/lib/utils";
 
 type SidebarUser = {
@@ -25,6 +26,7 @@ export const UserMenu: FC<{
   onSignOut?: () => void;
 }> = ({ user, onSignOut }) => {
   const [open, setOpen] = useState(false);
+  const [locationOpen, setLocationOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,10 +72,13 @@ export const UserMenu: FC<{
             type="button"
             role="menuitem"
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-300 transition-colors hover:bg-white/5 hover:text-white"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              setLocationOpen(true);
+            }}
           >
             <SettingsIcon className="size-4 shrink-0" />
-            Settings
+            Chat location
           </button>
           <div className="my-1 border-t border-white/10" />
           <button
@@ -120,6 +125,7 @@ export const UserMenu: FC<{
           </span>
         </div>
       </button>
+      <ChatLocationDialog open={locationOpen} onOpenChange={setLocationOpen} />
     </div>
   );
 };

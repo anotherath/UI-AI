@@ -14,7 +14,6 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   FolderIcon,
-  ImageIcon,
   LibraryIcon,
   Loader2Icon,
   MoreHorizontalIcon,
@@ -22,9 +21,7 @@ import {
   PinIcon,
   PinOffIcon,
   PlusIcon,
-  PresentationIcon,
   SearchIcon,
-  GlobeIcon,
   TrashIcon,
 } from "lucide-react";
 import {
@@ -65,25 +62,16 @@ export const ThreadList: FC = () => {
   const [chatsExpanded, setChatsExpanded] = useState(true);
   const openLibrary = useProjectsStore((s) => s.openLibrary);
   const openBrowseProjects = useProjectsStore((s) => s.openBrowseProjects);
-  const openImageGen = useProjectsStore((s) => s.openImageGen);
-  const openSlides = useProjectsStore((s) => s.openSlides);
-  const openBuild = useProjectsStore((s) => s.openBuild);
   const openResearch = useProjectsStore((s) => s.openResearch);
   const startNormalChat = useProjectsStore((s) => s.startNormalChat);
   const newChatSpotlight = useProjectsStore((s) => s.newChatSpotlight);
   const isBrowsing = useProjectsStore((s) => s.isBrowsing);
   const isCreating = useProjectsStore((s) => s.isCreating);
   const isLibrary = useProjectsStore((s) => s.isLibrary);
-  const isImageGen = useProjectsStore((s) => s.isImageGen);
-  const isSlides = useProjectsStore((s) => s.isSlides);
-  const isBuild = useProjectsStore((s) => s.isBuild);
   const isResearch = useProjectsStore((s) => s.isResearch);
   const closeBrowseProjects = useProjectsStore((s) => s.closeBrowseProjects);
   const closeCreateProject = useProjectsStore((s) => s.closeCreateProject);
   const closeLibrary = useProjectsStore((s) => s.closeLibrary);
-  const closeImageGen = useProjectsStore((s) => s.closeImageGen);
-  const closeSlides = useProjectsStore((s) => s.closeSlides);
-  const closeBuild = useProjectsStore((s) => s.closeBuild);
   const closeResearch = useProjectsStore((s) => s.closeResearch);
   const aui = useAui();
   // Side panes own the active pill — never keep New chat lit.
@@ -92,16 +80,10 @@ export const ThreadList: FC = () => {
     !isCreating &&
     !isBrowsing &&
     !isLibrary &&
-    !isImageGen &&
-    !isSlides &&
-    !isBuild &&
     !isResearch;
 
   const goToNormalChat = () => {
     closeLibrary();
-    closeImageGen();
-    closeSlides();
-    closeBuild();
     closeResearch();
     closeCreateProject();
     closeBrowseProjects();
@@ -119,66 +101,8 @@ export const ThreadList: FC = () => {
     startNormalChat();
   };
 
-  const goToBuild = () => {
-    closeLibrary();
-    closeImageGen();
-    closeSlides();
-    closeResearch();
-    closeCreateProject();
-    closeBrowseProjects();
-    useComposerPrefsStore.getState().setMode("website");
-    useChatSessionsStore.getState().clearActiveSession();
-    try {
-      aui.composer.setText("");
-    } catch {
-      // Composer may be unavailable mid-unmount.
-    }
-    aui.threads.switchToNewThread();
-    openBuild();
-  };
-
-  const goToImagine = () => {
-    closeLibrary();
-    closeSlides();
-    closeBuild();
-    closeResearch();
-    closeCreateProject();
-    closeBrowseProjects();
-    useComposerPrefsStore.getState().setMode("imagine");
-    useChatSessionsStore.getState().clearActiveSession();
-    try {
-      aui.composer.setText("");
-    } catch {
-      // Composer may be unavailable mid-unmount.
-    }
-    aui.threads.switchToNewThread();
-    // Same empty chat surface as New chat; Imagine owns the sidebar pill.
-    openImageGen();
-  };
-
-  const goToSlides = () => {
-    closeLibrary();
-    closeImageGen();
-    closeBuild();
-    closeResearch();
-    closeCreateProject();
-    closeBrowseProjects();
-    useComposerPrefsStore.getState().setMode("slides");
-    useChatSessionsStore.getState().clearActiveSession();
-    try {
-      aui.composer.setText("");
-    } catch {
-      // Composer may be unavailable mid-unmount.
-    }
-    aui.threads.switchToNewThread();
-    openSlides();
-  };
-
   const goToResearch = () => {
     closeLibrary();
-    closeImageGen();
-    closeSlides();
-    closeBuild();
     closeCreateProject();
     closeBrowseProjects();
     useComposerPrefsStore.getState().setMode("research");
@@ -208,42 +132,6 @@ export const ThreadList: FC = () => {
           <PlusIcon className="size-4 shrink-0" />
           <span className="truncate group-data-[sidebar-mode=icon]:hidden">
             New chat
-          </span>
-        </button>
-        <button
-          type="button"
-          aria-label="Imagine"
-          aria-current={isImageGen ? "page" : undefined}
-          className={cn(navItemClass, isImageGen && "bg-muted text-white")}
-          onClick={goToImagine}
-        >
-          <ImageIcon className="size-4 shrink-0" />
-          <span className="truncate group-data-[sidebar-mode=icon]:hidden">
-            Imagine
-          </span>
-        </button>
-        <button
-          type="button"
-          aria-label="Build website"
-          aria-current={isBuild ? "page" : undefined}
-          className={cn(navItemClass, isBuild && "bg-muted text-white")}
-          onClick={goToBuild}
-        >
-          <GlobeIcon className="size-4 shrink-0" />
-          <span className="truncate group-data-[sidebar-mode=icon]:hidden">
-            Build website
-          </span>
-        </button>
-        <button
-          type="button"
-          aria-label="Slides"
-          aria-current={isSlides ? "page" : undefined}
-          className={cn(navItemClass, isSlides && "bg-muted text-white")}
-          onClick={goToSlides}
-        >
-          <PresentationIcon className="size-4 shrink-0" />
-          <span className="truncate group-data-[sidebar-mode=icon]:hidden">
-            Slides
           </span>
         </button>
         <button
@@ -730,8 +618,6 @@ const ChatListRow: FC<{ entry: ChatListEntry }> = ({ entry }) => {
   }, [isRenaming]);
 
   const openEntry = () => {
-    // Leaving Imagine / other panes for a chat — reset to Auto so Imagine Mode
-    // does not bounce back onto the image page.
     useComposerPrefsStore.getState().setMode("auto");
     if (entry.kind === "session") {
       // Sticky highlight immediately; openBackendChatSession also beginOpening

@@ -1,0 +1,17 @@
+.git
+.agents
+.aws
+.codex
+.env*
+.npmrc
+node_modules
+.next
+out
+build
+coverage
+.vercel
+.turbo
+*.pem
+*.log
+*.tsbuildinfo
+next-env.d.ts

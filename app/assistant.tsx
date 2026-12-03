@@ -7,6 +7,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { LoginGate } from "@/components/auth/login-gate";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { SyncBackendSessions } from "@/components/assistant-ui/sync-backend-sessions";
+import { SyncChatContext } from "@/components/assistant-ui/sync-chat-context";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ThreadListSidebar } from "@/components/assistant-ui/elements/threadlist-sidebar.aui";
 import { AgentChatTransport } from "@/lib/agent-chat-transport";
@@ -26,6 +27,7 @@ export const Assistant = () => {
       <AssistantRuntimeProvider runtime={runtime}>
         <LoginGate>
           <SyncBackendSessions />
+          <SyncChatContext />
           <SidebarProvider defaultOpen>
             <div className="flex h-dvh w-full bg-[#121214]">
               <ThreadListSidebar />

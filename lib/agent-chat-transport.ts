@@ -23,6 +23,11 @@ import {
   getBackendSessionId,
   setBackendSessionId,
 } from "@/lib/chat-session-map";
+import {
+  captureChatContextScope,
+  prepareChatContext,
+  remapChatContext,
+} from "@/lib/chat-context";
 import { useAgentRunStatusStore } from "@/lib/agent-run-status-store";
 import { useChatSessionsStore } from "@/lib/chat-sessions-store";
 import { useComposerPrefsStore } from "@/lib/composer-prefs-store";
@@ -133,12 +138,17 @@ function markReadIfViewing(sessionId: string): void {
     });
 }
 
-async function ensureBackendSession(threadId: string): Promise<string> {
+async function ensureBackendSession(threadId: string, signal?: AbortSignal): Promise<string> {
   const existing = getBackendSessionId(threadId);
   if (existing) return existing;
 
   // Leave title null so backend can auto-title on first message (session_updated).
-  const session = await createChatSession();
+  const draftKey = `draft:${threadId}`;
+  const context = await prepareChatContext(draftKey, { signal });
+  const receiveContext = captureChatContextScope();
+  const session = await createChatSession({ context });
+  remapChatContext(draftKey, session.id);
+  receiveContext(session.id, { context_ack: session.context_ack });
   setBackendSessionId(threadId, session.id);
   const store = useChatSessionsStore.getState();
   // Force client "now" so the row lands at the top immediately (server
@@ -209,6 +219,7 @@ function agentSseToUiMessageStream(
   options?: { clearPendingOnFinish?: boolean; threadId?: string },
 ): ReadableStream<UIMessageChunk> {
   const textPartId = crypto.randomUUID();
+  const receiveContext = captureChatContextScope();
   const clearPendingOnFinish = options?.clearPendingOnFinish !== false;
   // Status UI keys off the local thread id — available before backend map exists.
   const statusThreadId = options?.threadId?.trim() || sessionId;
@@ -340,6 +351,7 @@ function agentSseToUiMessageStream(
         for await (const evt of readAgentSse(body)) {
           switch (evt.event) {
             case "run_started": {
+              receiveContext(sessionId, evt.data);
               ensureStart();
               const runId =
                 typeof evt.data.run_id === "string" ? evt.data.run_id : "";
@@ -519,7 +531,8 @@ export class AgentChatTransport implements ChatTransport<UIMessage> {
       throw new Error("No user message to send");
     }
 
-    const sessionId = await ensureBackendSession(chatId);
+    const existingSessionId = getBackendSessionId(chatId);
+    const sessionId = await ensureBackendSession(chatId, abortSignal);
     // Promote this chat to the top of CHATS immediately.
     useChatSessionsStore.getState().touchSession(sessionId);
     useAgentRunStatusStore.getState().setStatus(chatId, "Thinking");
@@ -527,13 +540,18 @@ export class AgentChatTransport implements ChatTransport<UIMessage> {
 
     const pendingEdit = takePendingMessageEdit();
     try {
+      const context = await prepareChatContext(sessionId, {
+        regenerate: trigger === "regenerate-message" && pendingEdit?.sessionId !== sessionId,
+        signal: abortSignal,
+        waitForLocation: Boolean(existingSessionId),
+      });
       let body: ReadableStream<Uint8Array>;
       if (pendingEdit && pendingEdit.sessionId === sessionId) {
         body = await editChatMessageStream(
           sessionId,
           pendingEdit.messageId,
           content,
-          { model, abortSignal },
+          { model, abortSignal, context },
         );
       } else if (trigger === "regenerate-message") {
         // Reuse the last known user message id — never POST a duplicate user.
@@ -544,11 +562,13 @@ export class AgentChatTransport implements ChatTransport<UIMessage> {
           userMessageId,
           model,
           abortSignal,
+          context,
         });
       } else {
         body = await postChatMessageStream(sessionId, content, {
           model,
           abortSignal,
+          context,
         });
       }
       return agentSseToUiMessageStream(body, sessionId, { threadId: chatId });

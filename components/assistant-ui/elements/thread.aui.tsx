@@ -11,11 +11,8 @@ import {
 } from "@/components/assistant-ui/elements/composer-mode-model.aui";
 import { ComposerProjectPicker } from "@/components/assistant-ui/elements/composer-project-picker.aui";
 import { CreateProjectScreen } from "@/components/assistant-ui/elements/create-project-screen.aui";
-import { BuildPage } from "@/components/assistant-ui/elements/build-page.aui";
-import { ImageGenPage } from "@/components/assistant-ui/elements/image-gen-page.aui";
 import { LibraryPage } from "@/components/assistant-ui/elements/library-page.aui";
 import { ResearchPage } from "@/components/assistant-ui/elements/research-page.aui";
-import { SlidesPage } from "@/components/assistant-ui/elements/slides-page.aui";
 import {
   ContextRail,
   ThreadTopActions,
@@ -336,17 +333,8 @@ const ThreadRoot: FC<{
   const isBrowsingProjects = useProjectsStore((s) => s.isBrowsing);
   const isCreatingProject = useProjectsStore((s) => s.isCreating);
   const isLibrary = useProjectsStore((s) => s.isLibrary);
-  const isImageGen = useProjectsStore((s) => s.isImageGen);
-  const isSlides = useProjectsStore((s) => s.isSlides);
-  const isBuild = useProjectsStore((s) => s.isBuild);
   const isResearch = useProjectsStore((s) => s.isResearch);
-  // Imagine / Slides / Build / Research share the same standalone hero shell.
-  const showModeSurface = isImageGen || isSlides || isBuild || isResearch;
-  const showSidePane =
-    isBrowsingProjects ||
-    isCreatingProject ||
-    isLibrary ||
-    showModeSurface;
+  const showSidePane = isBrowsingProjects || isCreatingProject || isLibrary || isResearch;
 
   return (
     <ThreadPrimitive.Root
@@ -378,7 +366,7 @@ const ThreadRoot: FC<{
           <div
             className={cn(
               "flex w-full flex-1 flex-col items-stretch",
-              showModeSurface
+              isResearch
                 ? "justify-start"
                 : "justify-start px-6 pt-6 md:px-10",
             )}
@@ -387,12 +375,6 @@ const ThreadRoot: FC<{
               <CreateProjectScreen />
             ) : isLibrary ? (
               <LibraryPage />
-            ) : isImageGen ? (
-              <ImageGenPage />
-            ) : isSlides ? (
-              <SlidesPage />
-            ) : isBuild ? (
-              <BuildPage />
             ) : isResearch ? (
               <ResearchPage />
             ) : (
