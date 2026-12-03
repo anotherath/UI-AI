@@ -21,7 +21,6 @@ import {
   ThreadList,
   ThreadListSearchTrigger,
 } from "@/components/assistant-ui/elements/thread-list.aui";
-import { ProjectsSection } from "@/components/assistant-ui/elements/projects-section.aui";
 import { ThreadSearchDialog } from "@/components/assistant-ui/elements/thread-search-dialog.aui";
 import { useAuth } from "@/components/auth/auth-provider";
 import { UserMenu } from "@/components/assistant-ui/elements/user-menu.aui";
@@ -122,16 +121,8 @@ export function ThreadListSidebar({
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="aui-sidebar-content overflow-x-hidden overflow-y-hidden px-2 group-data-[sidebar-mode=icon]:items-start group-data-[sidebar-mode=icon]:overflow-hidden group-data-[sidebar-mode=icon]:pt-2">
-        {/* CHATS scrolls inside its own max-height; PROJECTS stays below. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
-          <div className="min-h-0 shrink">
-            <ThreadList />
-          </div>
-          <div className="min-h-0 shrink-0 overflow-y-auto">
-            <ProjectsSection />
-          </div>
-        </div>
+      <SidebarContent className="aui-sidebar-content overflow-x-hidden overflow-y-auto px-2 group-data-[sidebar-mode=icon]:items-start group-data-[sidebar-mode=icon]:overflow-hidden group-data-[sidebar-mode=icon]:pt-2">
+        <ThreadList />
       </SidebarContent>
 
       <SidebarRail />

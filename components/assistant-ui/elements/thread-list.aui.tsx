@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ProjectsSection } from "@/components/assistant-ui/elements/projects-section.aui";
 import { TooltipIconButton } from "@/components/assistant-ui/elements/tooltip-icon-button";
 import { cn } from "@/lib/utils";
 import {
@@ -117,7 +118,7 @@ export const ThreadList: FC = () => {
   };
 
   return (
-    <ThreadListRoot className="w-full group-data-[sidebar-mode=icon]:items-start">
+    <ThreadListRoot className="w-full shrink-0 group-data-[sidebar-mode=icon]:items-start">
       <div className="mb-3 flex w-full flex-col gap-0.5 group-data-[sidebar-mode=icon]:mb-2 group-data-[sidebar-mode=icon]:items-start">
         <button
           type="button"
@@ -172,7 +173,10 @@ export const ThreadList: FC = () => {
         </button>
       </div>
 
-      {/* CHATS header stays fixed; list scrolls so PROJECTS below is not pushed. */}
+      <div className="mb-2 group-data-[sidebar-mode=icon]:hidden">
+        <ProjectsSection />
+      </div>
+
       <div className="mb-1 flex h-8 w-full min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden px-1 group-data-[sidebar-mode=icon]:hidden">
         <button
           type="button"
@@ -542,7 +546,6 @@ const ChatSessionList: FC<{ searchQuery?: string }> = ({ searchQuery = "" }) => 
       ref={scrollRef}
       data-slot="aui_thread-list-scroll"
       // Native Blink scroll (same as chat viewport). Thumb only on hover.
-      // ~10 rows visible so PROJECTS stays on-screen under the nav stack.
       className="aui-chats-scroll max-h-[min(calc(10*2rem+2rem),40vh)] overflow-y-auto"
     >
       {rows}
